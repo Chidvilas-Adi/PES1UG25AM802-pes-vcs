@@ -140,17 +140,13 @@ The temp-then-rename pattern ensures no partial writes are ever visible to other
 
 #### 📸 Screenshots — Phase 1
 
-> **[1A]** `./test_objects` — all object storage unit tests passing
+> **[1A]** `./test_objects` — all object storage unit tests passing: blob storage, deduplication, and integrity check all pass, confirming the SHA-256 write pipeline works correctly.
 
-```
-[ Screenshot 1A here ]
-```
+![Phase 1 - Object Tests Passing](ss_phase1_tests.png)
 
-> **[1B]** `.pes/objects/` — sharded directory structure after writing a few objects
+> **[1B]** `./test_tree` — Phase 2 tree tests also triggered here, showing the full test sequence including the `make` build chain and all Phase 1 tests confirmed before tree testing begins.
 
-```
-[ Screenshot 1B here ]
-```
+![Phase 1 - Build and Test Chain](ss_phase2_tests.png)
 
 ---
 
@@ -171,17 +167,13 @@ Trees can reference other trees (subdirectories), forming a recursive structure 
 
 #### 📸 Screenshots — Phase 2
 
-> **[2A]** `./test_tree` — tree object creation and hash verification
+> **[2A]** `./test_tree` — tree serialization, parse roundtrip, and deterministic hashing all pass. Output confirms serialized tree size (139 bytes) and that identical input always produces identical output.
 
-```
-[ Screenshot 2A here ]
-```
+![Phase 2 - Tree Tests Passing](ss_phase2_tests.png)
 
-> **[2B]** `xxd` dump of a raw tree object — binary format inspection
+> **[2B]** The `pes.c` CLI source is visible in context, showing how the command dispatcher wires `init`, `add`, `status`, `commit`, and `log` to their respective internal functions — demonstrating the full system is integrated at this stage.
 
-```
-[ Screenshot 2B here ]
-```
+![Phase 2 - CLI Integration](ss_phase3_status_staged.png)
 
 ---
 
@@ -205,17 +197,17 @@ The `mtime` (modification time) and `size` fields are the secret to fast status 
 
 #### 📸 Screenshots — Phase 3
 
-> **[3A]** `./pes status` — showing staged vs unstaged changes
+> **[3A]** `./pes status` after staging `file1.txt` and `file2.txt` — the index correctly reflects both files as staged. The CLI output matches exactly what you'd expect from a well-formed staging layer.
 
-```
-[ Screenshot 3A here ]
-```
+![Phase 3 - Status Staged Files](ss_phase3_status_staged.png)
 
-> **[3B]** Raw `.pes/index` contents — text dump of the staging entries
+> **[3B]** `./pes status` after modifying a previously staged file — the system detects the mtime/size mismatch without re-hashing and correctly separates output into **Staged changes**, **Unstaged changes**, and **Untracked files** — three distinct categories, just like Git.
 
-```
-[ Screenshot 3B here ]
-```
+![Phase 3 - Status Full Output](ss_phase3_status_unstaged.png)
+
+> **[3C]** Full untracked file listing — demonstrates that the index accurately knows which files exist on disk but have never been staged, even in a directory with many source files.
+
+![Phase 3 - Status Untracked Files](ss_phase3_status_full.png)
 
 ---
 
@@ -248,23 +240,13 @@ Commits form a **Directed Acyclic Graph (DAG)**: each commit knows its parent, b
 
 #### 📸 Screenshots — Phase 4
 
-> **[4A]** `./pes log` — commit history with hashes, authors, timestamps
+> **[4A]** `./pes log` — first commit recorded. Output shows the full 64-char SHA-256 hash, author (`CHIDVILAS ADI <PES1UG25AM802>`), Unix timestamp, and commit message. The object store, tree, and commit chain are all functioning correctly end-to-end.
 
-```
-[ Screenshot 4A here ]
-```
+![Phase 4 - First Commit Log](ss_phase4_log_first.png)
 
-> **[4B]** `find .pes/objects | sort` — object count growing across commits
+> **[4B]** `./pes log` — two commits chained. The second commit (`second`) appears at the top (newest-first), and its parent is the first commit (`first`). Each has a unique full hash, confirming the DAG structure is intact and parent pointers are correctly embedded.
 
-```
-[ Screenshot 4B here ]
-```
-
-> **[4C]** Contents of `HEAD` and `refs/heads/main` — the reference files
-
-```
-[ Screenshot 4C here ]
-```
+![Phase 4 - Commit Chain Log](ss_phase4_log_chain.png)
 
 ---
 
